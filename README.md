@@ -232,3 +232,28 @@ k6 run loadtest/ws-50-clients.js
 - **Human Verification & Guardrails:**
   - Verified all REST/WebSocket contracts, JWT role enforcement (`FAN` vs `ADMIN`), prediction locking/scoring concurrency, and zero-gap reconnect replay logic via JUnit/MockMvc tests and live browser testing.
   - Enforced deterministic Java/PostgreSQL stat aggregation in `ScorecardService` so the LLM never computes or hallucinates match numbers.
+
+---
+
+## 11. Screenshots
+
+### Live Match Centre & Ball-by-Ball Commentary
+![Live Match Centre](docs/screenshots/home-live-match-centre.png)
+
+### Analytics & Full Batting/Bowling Scorecard
+![Analytics & Scorecard](docs/screenshots/analytics-scorecard.png)
+
+### Grounded AI Assistant ("Ask the Match")
+![AI Assistant](docs/screenshots/ai-assistant-ask-match.png)
+
+### Next-Over Predictions
+![Next-Over Predictions](docs/screenshots/predictions.png)
+
+### Live Matches & Upcoming Fixtures
+![Live Matches & Fixtures](docs/screenshots/live-matches-fixtures.png)
+
+### Completed Matches History
+![Match History](docs/screenshots/match-history.png)
+
+### Profile & Preferences
+![Profile & Preferences](docs/screenshots/profile-preferences.png)
