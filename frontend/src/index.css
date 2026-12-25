@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  @media (min-width: 1024px) {
+    html {
+      font-size: 110%;
+    }
+  }
+
+  body {
+    font-family: 'Open Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Rubik', 'Open Sans', system-ui, sans-serif;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Bloomberg Amber Terminal — Dark Titanium & Amber */
+.dark body {
+  background-color: #0B0C0F;
+  color: #F3F4F6;
+}
+
+@keyframes flagWaveLeft {
+  0%, 100% {
+    transform: scale(1.06) skewY(0deg) translateX(0px);
+  }
+  50% {
+    transform: scale(1.09) skewY(1.4deg) translateX(4px);
+  }
+}
+
+@keyframes flagWaveRight {
+  0%, 100% {
+    transform: scale(1.06) skewY(0deg) translateX(0px);
+  }
+  50% {
+    transform: scale(1.09) skewY(-1.4deg) translateX(-4px);
+  }
+}
+
+@keyframes flagFoldsMove {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.flag-wave-left {
+  animation: flagWaveLeft 5.5s ease-in-out infinite;
+}
+
+.flag-wave-right {
+  animation: flagWaveRight 5.5s ease-in-out infinite;
+}
+
+.flag-folds {
+  background-image: linear-gradient(
+    102deg,
+    rgba(0, 0, 0, 0.25) 0%,
+    rgba(255, 255, 255, 0.16) 14%,
+    rgba(0, 0, 0, 0.28) 28%,
+    rgba(255, 255, 255, 0.12) 44%,
+    rgba(0, 0, 0, 0.24) 60%,
+    rgba(255, 255, 255, 0.16) 76%,
+    rgba(0, 0, 0, 0.25) 100%
+  );
+  background-size: 200% 100%;
+  animation: flagFoldsMove 6s linear infinite;
+}
