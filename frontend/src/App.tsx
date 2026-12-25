@@ -220,6 +220,23 @@ export default function App() {
     fetchMyPredictions(matchId).then(setMyPredictions).catch(() => {});
   }, [user, matchId, balls.length]);
 
+  const latestSeq = balls[balls.length - 1]?.seq ?? 0;
+  useEffect(() => {
+    if (latestSeq !== 1) return;
+    let active = true;
+    void Promise.all([fetchMatchDetail(matchId), fetchMatches(), fetchMatchHistory()])
+      .then(([detail, allMatches, hist]) => {
+        if (!active) return;
+        setMatches(allMatches);
+        setMatchHistory(hist);
+        setMatchData(detail.match, detail.scorecard, useMatchStore.getState().balls);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [latestSeq, matchId, setMatchData]);
+
   const currentInnings = scorecard?.innings ?? 1;
   const currentOver = scorecard ? Math.floor(scorecard.legalBalls / 6) : 0;
   const nextOver = currentOver + 1;
