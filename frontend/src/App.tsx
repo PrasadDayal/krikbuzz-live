@@ -74,6 +74,20 @@ type CenterTab = 'live' | 'scorecard' | 'analytics' | 'chat' | 'ai';
 
 const DEFAULT_MATCH_ID = 'demo';
 
+const MATCH_VENUES: Record<string, string> = {
+  'IND-AUS': 'Wankhede Stadium, Mumbai',
+  'ENG-SA': "Lord's, London",
+  'IND-NZ': 'Eden Gardens, Kolkata',
+  'PAK-AUS': 'MCG, Melbourne',
+  'SA-IND': 'Newlands, Cape Town',
+  'NZ-ENG': 'Eden Park, Auckland',
+};
+
+function getVenueForMatch(teamA?: string, teamB?: string) {
+  if (!teamA || !teamB) return 'Wankhede Stadium, Mumbai';
+  return MATCH_VENUES[`${teamA}-${teamB}`] ?? 'International Cricket Stadium';
+}
+
 export default function App() {
   const {
     user,
@@ -937,7 +951,7 @@ export default function App() {
                           <span className="text-sm font-bold">{m.title}</span>
                         </div>
                         <div className="text-xs text-slate-500 dark:text-[#E5E7EB]/60">
-                          {m.teamA} vs {m.teamB} • Innings {m.currentInnings} • Wankhede Stadium
+                          {m.teamA} vs {m.teamB} • Innings {m.currentInnings} • {getVenueForMatch(m.teamA, m.teamB)}
                         </div>
                       </div>
                       <div className="flex items-center gap-4">
@@ -1234,7 +1248,7 @@ export default function App() {
                   </span>
                 </div>
                 <span className="hidden sm:inline text-[11px] text-slate-300">
-                  Venue: Wankhede Stadium, Mumbai
+                  Venue: {getVenueForMatch(match?.teamA, match?.teamB)}
                 </span>
               </div>
 
@@ -1917,7 +1931,7 @@ export default function App() {
               </div>
               <div className="mt-6 border-t border-white/10 pt-3 space-y-1 text-[11px]">
                 <div className="font-bold text-orange-300">
-                  {match?.teamA ?? 'IND'} vs {match?.teamB ?? 'AUS'} • Wankhede
+                  {match?.teamA ?? 'IND'} vs {match?.teamB ?? 'AUS'} • {getVenueForMatch(match?.teamA, match?.teamB).split(',')[0]}
                 </div>
                 <div className="text-slate-400">JWT + BCrypt • Server-enforced roles</div>
               </div>

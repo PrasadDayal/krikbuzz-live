@@ -36,16 +36,40 @@ public class BallSimulatorService {
 
     private final Random random = new Random();
 
-    private static final List<String> TEAM_A_BATTERS = List.of(
-            "R. Sharma", "Y. Jaiswal", "V. Kohli", "S. Yadav", "H. Pandya",
-            "R. Pant", "R. Jadeja", "A. Patel", "K. Yadav", "J. Bumrah", "A. Singh"
+    private record MatchFixture(String teamA, String teamB, String title) {}
+
+    private static final List<MatchFixture> MATCH_ROTATION = List.of(
+            new MatchFixture("IND", "AUS", "IND vs AUS — Live T20"),
+            new MatchFixture("ENG", "SA", "ENG vs SA — 2nd T20I"),
+            new MatchFixture("IND", "NZ", "IND vs NZ — T20 Series"),
+            new MatchFixture("PAK", "AUS", "PAK vs AUS — Night T20"),
+            new MatchFixture("SA", "IND", "SA vs IND — T20 Clash"),
+            new MatchFixture("NZ", "ENG", "NZ vs ENG — Super T20")
     );
-    private static final List<String> TEAM_B_BATTERS = List.of(
-            "T. Head", "M. Marsh", "S. Smith", "G. Maxwell", "M. Stoinis",
-            "T. David", "J. Inglis", "P. Cummins", "M. Starc", "A. Zampa", "J. Hazlewood"
+
+    private static final java.util.Map<String, List<String>> TEAM_BATTERS = java.util.Map.of(
+            "IND", List.of("R. Sharma", "Y. Jaiswal", "V. Kohli", "S. Yadav", "H. Pandya",
+                    "R. Pant", "R. Jadeja", "A. Patel", "K. Yadav", "J. Bumrah", "A. Singh"),
+            "AUS", List.of("T. Head", "M. Marsh", "S. Smith", "G. Maxwell", "M. Stoinis",
+                    "T. David", "J. Inglis", "P. Cummins", "M. Starc", "A. Zampa", "J. Hazlewood"),
+            "ENG", List.of("P. Salt", "J. Buttler", "W. Jacks", "J. Bairstow", "H. Brook",
+                    "L. Livingstone", "M. Ali", "S. Curran", "J. Archer", "A. Rashid", "M. Wood"),
+            "SA", List.of("Q. de Kock", "R. Hendricks", "A. Markram", "H. Klaasen", "D. Miller",
+                    "T. Stubbs", "M. Jansen", "K. Maharaj", "K. Rabada", "A. Nortje", "T. Shamsi"),
+            "NZ", List.of("F. Allen", "D. Conway", "K. Williamson", "R. Ravindra", "D. Mitchell",
+                    "G. Phillips", "M. Bracewell", "M. Santner", "T. Southee", "T. Boult", "L. Ferguson"),
+            "PAK", List.of("M. Rizwan", "S. Ayub", "B. Azam", "F. Zaman", "U. Khan",
+                    "I. Ahmed", "S. Khan", "I. Wasim", "S. Afridi", "N. Shah", "H. Rauf")
     );
-    private static final List<String> BOWLERS_A = List.of("J. Bumrah", "A. Singh", "K. Yadav", "H. Pandya", "A. Patel");
-    private static final List<String> BOWLERS_B = List.of("M. Starc", "P. Cummins", "J. Hazlewood", "A. Zampa", "M. Stoinis");
+
+    private static final java.util.Map<String, List<String>> TEAM_BOWLERS = java.util.Map.of(
+            "IND", List.of("J. Bumrah", "A. Singh", "K. Yadav", "H. Pandya", "A. Patel"),
+            "AUS", List.of("M. Starc", "P. Cummins", "J. Hazlewood", "A. Zampa", "M. Stoinis"),
+            "ENG", List.of("J. Archer", "M. Wood", "A. Rashid", "S. Curran", "L. Livingstone"),
+            "SA", List.of("K. Rabada", "A. Nortje", "M. Jansen", "K. Maharaj", "T. Shamsi"),
+            "NZ", List.of("T. Boult", "T. Southee", "L. Ferguson", "M. Santner", "R. Ravindra"),
+            "PAK", List.of("S. Afridi", "N. Shah", "H. Rauf", "S. Khan", "I. Wasim")
+    );
 
     @Scheduled(fixedDelay = 2800)
     public void tickDemoMatch() {
@@ -132,6 +156,10 @@ public class BallSimulatorService {
                 saveCompletedMatchHistory(match, existing, firstInningsRuns, currentInningsRuns, wicketsInInnings, legalBallsInInnings);
                 ballRepository.deleteByMatchId(matchId);
                 predictionRepository.deleteByMatchId(matchId);
+                MatchFixture nextFixture = nextRotationFixture(match);
+                match.setTeamA(nextFixture.teamA());
+                match.setTeamB(nextFixture.teamB());
+                match.setTitle(nextFixture.title());
                 currentInnings = 1;
                 match.setCurrentInnings(1);
                 matchRepository.save(match);
@@ -176,8 +204,10 @@ public class BallSimulatorService {
         int overNum = (nextLegalCount == 0) ? 0 : (nextLegalCount - 1) / 6;
         int ballInOver = (nextLegalCount == 0) ? 1 : ((nextLegalCount - 1) % 6) + 1;
 
-        List<String> batters = currentInnings == 1 ? TEAM_A_BATTERS : TEAM_B_BATTERS;
-        List<String> bowlers = currentInnings == 1 ? BOWLERS_B : BOWLERS_A;
+        String battingTeam = currentInnings == 1 ? match.getTeamA() : match.getTeamB();
+        String bowlingTeam = currentInnings == 1 ? match.getTeamB() : match.getTeamA();
+        List<String> batters = TEAM_BATTERS.getOrDefault(battingTeam, TEAM_BATTERS.get("IND"));
+        List<String> bowlers = TEAM_BOWLERS.getOrDefault(bowlingTeam, TEAM_BOWLERS.get("AUS"));
         String batsman = batters.get(Math.min(strikerIdx, batters.size() - 1));
         String bowler = bowlers.get(overNum % bowlers.size());
 
@@ -232,5 +262,15 @@ public class BallSimulatorService {
                 .teamBScore(scoreB)
                 .result(result)
                 .build());
+    }
+
+    private MatchFixture nextRotationFixture(Match match) {
+        for (int i = 0; i < MATCH_ROTATION.size(); i++) {
+            MatchFixture f = MATCH_ROTATION.get(i);
+            if (f.teamA().equalsIgnoreCase(match.getTeamA()) && f.teamB().equalsIgnoreCase(match.getTeamB())) {
+                return MATCH_ROTATION.get((i + 1) % MATCH_ROTATION.size());
+            }
+        }
+        return MATCH_ROTATION.get(1);
     }
 }
