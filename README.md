@@ -169,9 +169,9 @@ krikbuzz-live/
 
 ---
 
-## 7. UI Design System (**MatchPrime — Emerald Elite**)
-- **Palette:** Slate-950 (`#020617`) canvas, Emerald-500 (`#10b981`) live accents, Rose-500 (`#f43f5e`) wickets/alerts, Amber-400 leaderboard highlights.
-- **Layout:** Sticky live scorecard header + 4-tab mobile-first bottom navigation (`Live`, `Predict`, `Chat`, `Ask AI`).
+## 7. UI Design System (**Midnight Graphite + Cricbuzz Orange**)
+- **Palette:** `#0B0C0F` canvas, `#14161C` elevated cards, `#F97316` / `#EA580C` live accents, `#F43F5E` wickets/alerts, `#10B981` live connection status, plus full Light Mode (`#F8FAFC` / `#FFFFFF`).
+- **Layout:** Responsive 3-column desktop / mobile-first workspace with collapsible `Hide Menu` sidebar, live match banner with 3D waving team flags & captain avatars, Match History, and dual-team Batting/Bowling Analytics.
 
 ---
 
@@ -185,21 +185,50 @@ krikbuzz-live/
 
 ---
 
-## 9. Local Run & Verification
+## 9. Local Run, Test Logins & Expected Behaviour
 
+### Environment Setup
+Copy `.env.example` to `.env` (or export the variables in your shell):
+```bash
+cp .env.example .env
+```
+
+### Test Logins
+- **Admin (`ROLE_ADMIN`):** `admin@krikbuzz.live` / `admin12345` *(auto-seeded on startup by `AdminSeeder.java`; can call `POST /api/matches/:id/simulate`)*
+- **Fan (`ROLE_FAN`):** Sign up any new account via UI or `POST /api/auth/signup` *(receives `403 Forbidden` on `/simulate`)*
+
+### Expected Behaviour
+- **Live Feed (`M2` / `M3`):** `demo` match automatically simulates one ball every ~2.8s, persists to PostgreSQL before broadcasting on `/ws?matchId=demo&since=<seq>`, and loops infinitely across innings and matches (archiving completed matches to `match_history`).
+- **Reconnect Replay (`M3`):** Reconnecting with `since=<lastSeq>` replays missed balls in strict ascending `seq` order with zero duplicates before resuming live events.
+- **Predictions (`M4`):** Fans submit `0-5`, `6-10`, or `11+` before an over starts (locked once ball 1 of that over is bowled; `409` on duplicate/locked). Scored automatically on the 6th legal ball (`10` exact, `3` adjacent, `0` miss).
+- **Fan Chat (`M5`):** Broadcasts safe messages in real time; rejects >5 messages / 10s with `429` and abusive text with `422`.
+- **Grounded AI (`M6` / `G2`):** Async ball commentary + 3-bullet innings summary never block live balls; `POST /api/matches/:id/ask` answers strictly from PostgreSQL-computed stats and refuses unanswerable questions.
+
+### Commands
 ```powershell
-# 1. Start Backend (port 8081)
-cd backend
-mvn spring-boot:run
+# 1. Start PostgreSQL + Redis
+docker compose up -d
 
-# 2. Start Frontend (port 5173)
+# 2. Start Backend (port 8081)
+cd backend
+.\mvnw.cmd spring-boot:run
+
+# 3. Start Frontend (port 5173)
 cd frontend
 npm run dev
 
-# 3. Run Backend Unit & Contract Tests (10/10 passing)
+# 4. Run Backend Unit & Contract Tests
 cd backend
-.\mvnw.cmd test "-Dtest=ScorecardServiceTest,PredictionServiceTest,AiMatchServiceTest,ContractMvcTest"
+.\mvnw.cmd test "-Dtest=ScorecardServiceTest,PredictionServiceTest,AiMatchServiceTest,ContractMvcTest,MatchWebSocketHandlerTest"
 
-# 4. Run k6 50-Client WebSocket Load Test
+# 5. Run k6 50-Client WebSocket Load Test
 k6 run loadtest/ws-50-clients.js
 ```
+
+---
+
+## 10. AI Usage Log
+- **Tools Used:** Antigravity AI coding assistant for scaffolding Spring Boot / React boilerplate, Flyway SQL migrations, Mermaid architecture docs, and UI polish.
+- **Human Verification & Guardrails:**
+  - Verified all REST/WebSocket contracts, JWT role enforcement (`FAN` vs `ADMIN`), prediction locking/scoring concurrency, and zero-gap reconnect replay logic via JUnit/MockMvc tests and live browser testing.
+  - Enforced deterministic Java/PostgreSQL stat aggregation in `ScorecardService` so the LLM never computes or hallucinates match numbers.
