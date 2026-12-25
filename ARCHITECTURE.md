@@ -54,16 +54,16 @@ sequenceDiagram
     participant Fan as Reconnecting Client
 
     Fan->>Hub: Connect /ws?matchId=demo&since=102
-    Note over Hub: Mark session replaying=true<br/>Create per-session ConcurrentLinkedQueue
+    Note over Hub: Mark session replaying=true and buffer live balls
     Sim->>DB: Persist seq=105
     Sim->>Hub: Broadcast seq=105
-    Hub-->>Hub: Buffer seq=105 in session queue (replaying=true)
+    Hub-->>Hub: Buffer seq=105 in session queue
 
     Hub->>DB: SELECT * FROM balls WHERE match_id='demo' AND seq > 102 ORDER BY seq
     DB-->>Hub: [103, 104, 105]
     Hub->>Fan: Send 103, 104, 105 (track lastSentSeq=105)
 
-    Note over Hub: Drain queue; skip seq <= 105<br/>Set replaying=false
+    Note over Hub: Drain queue, skip seq at most 105, set replaying=false
     Sim->>Hub: Broadcast seq=106
     Hub->>Fan: Send 106 (live)
 ```
