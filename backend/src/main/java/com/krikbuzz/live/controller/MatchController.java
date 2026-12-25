@@ -4,14 +4,17 @@ import com.krikbuzz.live.model.Ball;
 import com.krikbuzz.live.model.Match;
 import com.krikbuzz.live.model.MatchHistory;
 import com.krikbuzz.live.repository.BallRepository;
+import com.krikbuzz.live.repository.ChatMessageRepository;
 import com.krikbuzz.live.repository.MatchHistoryRepository;
 import com.krikbuzz.live.repository.MatchRepository;
+import com.krikbuzz.live.repository.PredictionRepository;
 import com.krikbuzz.live.service.BallSimulatorService;
 import com.krikbuzz.live.service.ScorecardService;
 import com.krikbuzz.live.ws.MatchWebSocketHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -25,6 +28,8 @@ public class MatchController {
 
     private final MatchRepository matchRepository;
     private final BallRepository ballRepository;
+    private final ChatMessageRepository chatMessageRepository;
+    private final PredictionRepository predictionRepository;
     private final MatchHistoryRepository matchHistoryRepository;
     private final ScorecardService scorecardService;
     private final BallSimulatorService ballSimulatorService;
@@ -93,5 +98,34 @@ public class MatchController {
                 "connectedClients", webSocketHandler.getConnectedClientsCount(id),
                 "totalConnectedClients", webSocketHandler.getTotalConnectedClientsCount()
         );
+    }
+
+    @DeleteMapping("/{id}/chat")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public Map<String, Object> clearChat(@PathVariable String id) {
+        chatMessageRepository.deleteByMatchId(id);
+        return Map.of("status", "cleared", "matchId", id);
+    }
+
+    @PostMapping("/{id}/reset")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public Map<String, Object> resetMatch(@PathVariable String id) {
+        Match match = matchRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Match not found"));
+        ballRepository.deleteByMatchId(id);
+        predictionRepository.deleteByMatchId(id);
+        match.setCurrentInnings(1);
+        matchRepository.save(match);
+        return Map.of("status", "reset", "matchId", id);
+    }
+
+    @DeleteMapping("/history")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public Map<String, Object> clearHistory() {
+        matchHistoryRepository.deleteAll();
+        return Map.of("status", "cleared");
     }
 }

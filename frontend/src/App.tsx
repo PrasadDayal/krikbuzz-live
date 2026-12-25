@@ -34,6 +34,8 @@ import {
 } from 'lucide-react';
 import {
   askMatch,
+  clearChatAdmin,
+  clearHistoryAdmin,
   fetchAdminStats,
   fetchBalls,
   fetchChat,
@@ -45,6 +47,7 @@ import {
   fetchMyPredictions,
   login,
   postChat,
+  resetMatchAdmin,
   signup,
   simulateBallAdmin,
   submitPrediction,
@@ -121,6 +124,7 @@ export default function App() {
     connectedClients: number;
     totalConnectedClients: number;
   } | null>(null);
+  const [adminConfirm, setAdminConfirm] = useState<'chat' | 'match' | 'history' | null>(null);
   const [toast, setToast] = useState<{ text: string; tone: 'emerald' | 'rose' } | null>(null);
 
   const [dark, setDark] = useState<boolean>(() => {
@@ -1222,6 +1226,137 @@ export default function App() {
                 >
                   API Health ({healthStatus})
                 </button>
+              </div>
+
+              <div className="border-t border-slate-200 dark:border-[#2C303D] pt-4 space-y-3">
+                <div>
+                  <h3 className="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider">
+                    Data Management
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Clear chat messages, reset the live match, or wipe completed match history.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="rounded-xl border border-rose-200 dark:border-rose-500/25 bg-slate-50 dark:bg-[#0B0C0F] p-3 space-y-2">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white">Fan Chat</div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Delete all chat messages in current match.
+                    </p>
+                    {adminConfirm === 'chat' ? (
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await clearChatAdmin(matchId);
+                            useMatchStore.getState().setChatMessages([]);
+                            setAdminConfirm(null);
+                            showToast('Fan chat cleared!');
+                          }}
+                          className="flex-1 rounded-lg bg-rose-600 py-1.5 text-[11px] font-bold text-white hover:bg-rose-500"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAdminConfirm(null)}
+                          className="flex-1 rounded-lg border border-slate-300 dark:border-[#2C303D] py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAdminConfirm('chat')}
+                        className="w-full rounded-lg border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-500/10 py-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition"
+                      >
+                        Clear Fan Chat
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-rose-200 dark:border-rose-500/25 bg-slate-50 dark:bg-[#0B0C0F] p-3 space-y-2">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white">Live Match Data</div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Clear balls &amp; predictions and restart at 0/0.
+                    </p>
+                    {adminConfirm === 'match' ? (
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await resetMatchAdmin(matchId);
+                            const [detail, ballsRes] = await Promise.all([
+                              fetchMatchDetail(matchId),
+                              fetchBalls(matchId, 0),
+                            ]);
+                            useMatchStore.getState().setMatchData(detail.match, detail.scorecard, ballsRes);
+                            setAdminConfirm(null);
+                            showToast('Match reset to 0/0!');
+                          }}
+                          className="flex-1 rounded-lg bg-rose-600 py-1.5 text-[11px] font-bold text-white hover:bg-rose-500"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAdminConfirm(null)}
+                          className="flex-1 rounded-lg border border-slate-300 dark:border-[#2C303D] py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAdminConfirm('match')}
+                        className="w-full rounded-lg border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-500/10 py-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition"
+                      >
+                        Reset Match
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-rose-200 dark:border-rose-500/25 bg-slate-50 dark:bg-[#0B0C0F] p-3 space-y-2">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white">Match History</div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Delete all completed matches history.
+                    </p>
+                    {adminConfirm === 'history' ? (
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await clearHistoryAdmin();
+                            setMatchHistory([]);
+                            setAdminConfirm(null);
+                            showToast('Match history cleared!');
+                          }}
+                          className="flex-1 rounded-lg bg-rose-600 py-1.5 text-[11px] font-bold text-white hover:bg-rose-500"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAdminConfirm(null)}
+                          className="flex-1 rounded-lg border border-slate-300 dark:border-[#2C303D] py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAdminConfirm('history')}
+                        className="w-full rounded-lg border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-500/10 py-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition"
+                      >
+                        Clear History
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             </section>
           )}

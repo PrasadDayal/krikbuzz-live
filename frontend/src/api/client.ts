@@ -127,3 +127,18 @@ export async function fetchAdminStats(matchId: string) {
   }>(`/matches/${matchId}/admin/stats`);
   return data;
 }
+
+export async function clearChatAdmin(matchId: string) {
+  const { data } = await api.delete<{ status: string }>(`/matches/${matchId}/chat`);
+  return data;
+}
+
+export async function resetMatchAdmin(matchId: string) {
+  const { data } = await api.post<{ status: string }>(`/matches/${matchId}/reset`);
+  return data;
+}
+
+export async function clearHistoryAdmin() {
+  const { data } = await api.delete<{ status: string }>('/matches/history');
+  return data;
+}
