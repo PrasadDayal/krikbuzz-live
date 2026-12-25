@@ -185,6 +185,18 @@ public class MatchWebSocketHandler extends TextWebSocketHandler {
         return map;
     }
 
+    public int getConnectedClientsCount(String matchId) {
+        return (int) sessionsByMatch.getOrDefault(matchId, Set.of()).stream()
+                .filter(s -> s.session.isOpen())
+                .count();
+    }
+
+    public int getTotalConnectedClientsCount() {
+        return (int) stateBySessionId.values().stream()
+                .filter(s -> s.session.isOpen())
+                .count();
+    }
+
     private Map<String, String> parseQuery(URI uri) {
         Map<String, String> map = new HashMap<>();
         if (uri == null || uri.getQuery() == null) {

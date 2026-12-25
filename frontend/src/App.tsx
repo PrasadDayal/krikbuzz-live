@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import {
   askMatch,
+  fetchAdminStats,
   fetchBalls,
   fetchChat,
   fetchHealth,
@@ -102,6 +103,10 @@ export default function App() {
   const [matchHistory, setMatchHistory] = useState<MatchHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [adminStats, setAdminStats] = useState<{
+    connectedClients: number;
+    totalConnectedClients: number;
+  } | null>(null);
   const [toast, setToast] = useState<{ text: string; tone: 'emerald' | 'rose' } | null>(null);
 
   const [dark, setDark] = useState<boolean>(() => {
@@ -266,6 +271,24 @@ export default function App() {
     if (section === 'chat') setCenterTab('chat');
     if (section === 'ai') setCenterTab('ai');
   };
+
+  useEffect(() => {
+    if (nav !== 'admin' || user?.role !== 'ADMIN') return;
+    let active = true;
+    const loadStats = () => {
+      void fetchAdminStats(matchId)
+        .then((res) => {
+          if (active) setAdminStats(res);
+        })
+        .catch(() => {});
+    };
+    loadStats();
+    const timer = window.setInterval(loadStats, 2000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [nav, user?.role, matchId]);
 
   const handleAuthSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -1125,10 +1148,44 @@ export default function App() {
           )}
 
           {nav === 'admin' && user?.role === 'ADMIN' && (
-            <section className="rounded-2xl border border-slate-200 dark:border-[#2C303D] bg-white dark:bg-[#14161C] p-5 space-y-3">
-              <h2 className="flex items-center gap-2 text-sm font-bold">
-                <Shield className="h-4 w-4 text-[#F97316]" /> Admin Control Panel
-              </h2>
+            <section className="rounded-2xl border border-slate-200 dark:border-[#2C303D] bg-white dark:bg-[#14161C] p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-sm font-bold">
+                  <Shield className="h-4 w-4 text-[#F97316]" /> Admin Control Panel
+                </h2>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-500">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Live Telemetry (2s)
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-xl border border-slate-200 dark:border-[#2C303D] bg-slate-50 dark:bg-[#0B0C0F] p-3.5">
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Connected WS Clients ({matchId})
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-[#F97316]">
+                    {adminStats ? adminStats.connectedClients : '—'}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 dark:border-[#2C303D] bg-slate-50 dark:bg-[#0B0C0F] p-3.5">
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Total Active WS Sessions
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
+                    {adminStats ? adminStats.totalConnectedClients : '—'}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 dark:border-[#2C303D] bg-slate-50 dark:bg-[#0B0C0F] p-3.5">
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Latest Ball Seq
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-emerald-500">
+                    #{balls[balls.length - 1]?.seq ?? 0}
+                  </p>
+                </div>
+              </div>
+
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"

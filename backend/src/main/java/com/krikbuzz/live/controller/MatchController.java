@@ -84,4 +84,14 @@ public class MatchController {
                 "scorecard", scorecardService.computeScorecard(id)
         );
     }
+
+    @GetMapping("/{id}/admin/stats")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> getAdminStats(@PathVariable String id) {
+        return Map.of(
+                "matchId", id,
+                "connectedClients", webSocketHandler.getConnectedClientsCount(id),
+                "totalConnectedClients", webSocketHandler.getTotalConnectedClientsCount()
+        );
+    }
 }

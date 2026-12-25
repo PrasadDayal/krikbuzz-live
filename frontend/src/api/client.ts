@@ -115,3 +115,12 @@ export async function simulateBallAdmin(matchId: string) {
   const { data } = await api.post(`/matches/${matchId}/simulate`);
   return data;
 }
+
+export async function fetchAdminStats(matchId: string) {
+  const { data } = await api.get<{
+    matchId: string;
+    connectedClients: number;
+    totalConnectedClients: number;
+  }>(`/matches/${matchId}/admin/stats`);
+  return data;
+}
