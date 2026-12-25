@@ -11,9 +11,12 @@ import type {
   User,
 } from '../types';
 
+const rawApiUrl = import.meta.env.VITE_API_URL?.trim();
+const API_BASE = rawApiUrl ? `${rawApiUrl.replace(/\/$/, '')}/api` : '/api';
+
 export const api = axios.create({
-  baseURL: '/api',
-  timeout: 10000,
+  baseURL: API_BASE,
+  timeout: 15000,
 });
 
 api.interceptors.request.use((config) => {

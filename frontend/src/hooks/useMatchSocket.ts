@@ -14,7 +14,9 @@ export function useMatchSocket(matchId: string) {
       if (unmounted) return;
       const since = useMatchStore.getState().lastSeq;
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${proto}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
+      const rawWsUrl = import.meta.env.VITE_WS_URL?.trim();
+      const wsBase = rawWsUrl ? rawWsUrl.replace(/\/$/, '') : `${proto}//${window.location.host}/ws`;
+      const url = `${wsBase}?matchId=${encodeURIComponent(matchId)}&since=${since}`;
 
       useMatchStore.getState().setWsStatus(retryRef.current > 0 ? 'reconnecting' : 'connecting');
       const ws = new WebSocket(url);
